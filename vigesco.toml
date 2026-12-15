@@ -1,0 +1,15 @@
+[mod]
+id = "vigesco_template"
+name = "Vigesco: Template"
+version = "0.1.0-SNAPSHOT"
+description = "A Vigesco mod for Minecraft 1.21.1."
+license = "All Rights Reserved"
+
+[project]
+namespace = "gg.vigesco"
+
+[minecraft]
+version = "1.21.1"
+
+[platforms.neoforge]
+version = "21.1.268"

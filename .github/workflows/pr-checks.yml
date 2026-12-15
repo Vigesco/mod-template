@@ -6,7 +6,8 @@ on:
   push:
     branches: [main]
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   # Always runs, with no path filters, so the required check can never stay pending.
@@ -14,9 +15,37 @@ jobs:
   pipeline-check:
     name: pipeline-check
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 30
     steps:
-      - run: "true"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Build the mod and check server registration
+        run: |
+          ./gradlew clean runData build prepareClientRun runGameTestServer publishAllPublicationsToStagingRepository
+          grep -E 'All [1-9][0-9]* required tests passed' runs/gameTestServer/logs/latest.log
+      - name: Read the website importer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Vigesco/Website
+          ref: 9bd01eb354abb57429de322c068baa2fd186eb06
+          path: .website
+          sparse-checkout: packages/content
+          persist-credentials: false
+      - name: Validate both guides
+        run: |
+          npm install --prefix .website/packages/content --ignore-scripts --no-audit --no-fund
+          node scripts/check-docs.mjs .website
+      - name: Build a fresh copy with a different identity
+        run: |
+          if grep -q '^id = "vigesco_template"$' vigesco.toml; then
+            python3 scripts/smoke.py
+          fi
 
   pr-title:
     if: github.event_name == 'pull_request'
